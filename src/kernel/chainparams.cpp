@@ -112,6 +112,11 @@ public:
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
+        // --- PUMP fork (see src/consensus/pumpfork.h) ---
+        // Arbitrary, a bit past the current Bitcoin tip. Same history as Bitcoin until then.
+        consensus.PumpForkHeight = 970000; // PUMP_FORK_HEIGHT
+        // Patoshi-era range, a heuristic from Sergio Demian Lerner's research (see pumpfork.h)
+        consensus.PumpSatoshiLastHeight = 36288;
         consensus.script_flag_exceptions.emplace( // BIP16 exception
             uint256{"00000000000002dc756eebf4f49723ed8d30cc28a5f108eb94b1ba88ac4f9c22"}, SCRIPT_VERIFY_NONE);
         consensus.script_flag_exceptions.emplace( // Taproot exception
@@ -146,11 +151,12 @@ public:
          * The characters are rarely used upper ASCII, not valid as UTF-8, and produce
          * a large 32-bit integer with any alignment.
          */
-        pchMessageStart[0] = 0xf9;
-        pchMessageStart[1] = 0xbe;
-        pchMessageStart[2] = 0xb4;
-        pchMessageStart[3] = 0xd9;
-        nDefaultPort = 8333;
+        // PUMP fork: NOT Bitcoin's f9beb4d9, so we never talk to real Bitcoin nodes.
+        pchMessageStart[0] = 0x70; // 'p'
+        pchMessageStart[1] = 0x75; // 'u'
+        pchMessageStart[2] = 0x6d; // 'm'
+        pchMessageStart[3] = 0xf0; // not ASCII, so the whole thing is not valid UTF-8, like Bitcoin's own magic
+        nDefaultPort = 33333; // PUMP fork: Bitcoin uses 8333
         nPruneAfterHeight = 100000;
         m_assumed_blockchain_size = 897;
         m_assumed_chain_state_size = 14;
@@ -160,28 +166,19 @@ public:
         assert(consensus.hashGenesisBlock == uint256{"000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"});
         assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
 
-        // Note that of those which support the service bits prefix, most only support a subset of
-        // possible options.
-        // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
-        // service bits we want, but we should get them updated to support all service bits wanted by any
-        // release ASAP to avoid it where possible.
-        vSeeds.emplace_back("dnsseed.bluematt.me."); // Matt Corallo, only supports x9
-        vSeeds.emplace_back("seed.bitcoin.jonasschnelli.ch."); // Jonas Schnelli, only supports x1, x5, x9, and xd
-        vSeeds.emplace_back("seed.btc.petertodd.net."); // Peter Todd, only supports x1, x5, x9, and xd
-        vSeeds.emplace_back("seed.bitcoin.sprovoost.nl."); // Sjors Provoost
-        vSeeds.emplace_back("dnsseed.emzy.de."); // Stephan Oeste
-        vSeeds.emplace_back("seed.bitcoin.wiz.biz."); // Jason Maurice
-        vSeeds.emplace_back("seed.mainnet.achownodes.xyz."); // Ava Chow, only supports x1, x5, x9, x49, x809, x849, xd, x400, x404, x408, x448, xc08, xc48, x40c
+        // PUMP fork: no DNS seeds yet. Connect with -addnode / -connect. (Bitcoin's seeds would only serve Bitcoin peers.)
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,5);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,128);
+        // PUMP fork: different address prefixes so a Bitcoin address can't be pasted in by accident.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,55); // addresses start with 'P'
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,56);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,183);
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
 
-        bech32_hrp = "bc";
+        bech32_hrp = "pump";
 
-        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
+        // PUMP fork: Bitcoin's hardcoded seed IPs are Bitcoin nodes, so none here.
+        vFixedSeeds.clear();
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
@@ -593,6 +590,10 @@ public:
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 150;
+        // PUMP fork on regtest so it can be tested without mining 36k+ blocks:
+        // coinbases of blocks 1..100 count as "Satoshi coins", sweeps allowed from height 200.
+        consensus.PumpForkHeight = 200;
+        consensus.PumpSatoshiLastHeight = 100;
         consensus.BIP34Height = 1; // Always active unless overridden
         consensus.BIP34Hash = uint256();
         consensus.BIP65Height = 1;  // Always active unless overridden

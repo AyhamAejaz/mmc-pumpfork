@@ -87,6 +87,10 @@ struct BIP9Deployment {
  */
 struct Params {
     uint256 hashGenesisBlock;
+    /** PUMP fork (see consensus/pumpfork.h): first height at which Satoshi-set coins can only be swept to the pump team. */
+    int PumpForkHeight{std::numeric_limits<int>::max()}; // never, unless a chain opts in
+    /** Last block height whose P2PK coinbase outputs count as "Satoshi coins" (heuristic, see pumpfork.h). */
+    int PumpSatoshiLastHeight{0};
     int nSubsidyHalvingInterval;
     /**
      * Hashes of blocks that
